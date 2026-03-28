@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Excel Data Cleaner</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#f0ede8;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:2rem 1rem}
+.container{background:#fff;border-radius:16px;border:.5px solid rgba(0,0,0,.12);padding:2rem;width:100%;max-width:740px;box-shadow:0 2px 20px rgba(0,0,0,.06)}
+.app-header{display:flex;align-items:center;gap:12px;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:.5px solid rgba(0,0,0,.1)}
+.app-icon{width:40px;height:40px;background:#E6F1FB;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.app-title{font-size:18px;font-weight:600;color:#1a1a18}
+.app-sub{font-size:13px;color:#5F5E5A;margin-top:2px}
+.upload-zone{border:1.5px dashed rgba(0,0,0,.25);border-radius:12px;padding:2.5rem 2rem;text-align:center;cursor:pointer;background:#f5f5f3;transition:all .2s}
+.upload-zone:hover,.upload-zone.drag{border-color:#378ADD;background:#E6F1FB}
+.upload-icon{font-size:36px;margin-bottom:12px}
+.upload-title{font-size:15px;font-weight:600;color:#1a1a18;margin-bottom:5px}
+.upload-sub{font-size:13px;color:#5F5E5A}
+#file-input{display:none}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.meta-chip{font-size:12px;padding:4px 10px;border-radius:20px;background:#f5f5f3;color:#5F5E5A;border:.5px solid rgba(0,0,0,.1)}
+.section{margin-top:1.5rem}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.section-title{font-size:12px;font-weight:600;color:#5F5E5A;text-transform:uppercase;letter-spacing:.05em}
+.text-btn{background:none;border:none;cursor:pointer;font-size:12px;color:#378ADD;padding:0;text-decoration:underline}
+.text-btn:hover{color:#185FA5}
+.ops-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.op-card{background:#fff;border:.5px solid rgba(0,0,0,.12);border-radius:8px;padding:10px 12px;display:flex;align-items:flex-start;gap:10px;cursor:pointer;transition:all .15s;user-select:none}
+.op-card:hover{border-color:rgba(0,0,0,.25)}
+.op-card.selected{border-color:#378ADD;background:#f0f7ff}
+.op-check{width:16px;height:16px;min-width:16px;border:1.5px solid rgba(0,0,0,.25);border-radius:4px;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;transition:all .15s}
+.op-card.selected .op-check{background:#378ADD;border-color:#378ADD}
+.op-label{font-size:13px;font-weight:600;color:#1a1a18}
+.op-desc{font-size:11px;color:#5F5E5A;margin-top:3px;line-height:1.4}
+.run-btn{margin-top:1.25rem;width:100%;padding:12px;background:#378ADD;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .2s}
+.run-btn:hover{opacity:.9}
+.run-btn:disabled{opacity:.4;cursor:not-allowed}
+.status-bar{margin-top:1rem;padding:10px 14px;border-radius:8px;font-size:13px;display:none}
+.info{background:#E6F1FB;color:#185FA5;border:.5px solid #B5D4F4}
+.success{background:#EAF3DE;color:#3B6D11;border:.5px solid #C0DD97}
+.error{background:#FCEBEB;color:#A32D2D;border:.5px solid #F7C1C1}
+.report{margin-top:1.25rem;background:#fff;border:.5px solid rgba(0,0,0,.1);border-radius:12px;overflow:hidden;display:none}
+.report-header{padding:12px 16px;border-bottom:.5px solid rgba(0,0,0,.1);display:flex;align-items:center;justify-content:space-between;background:#f5f5f3}
+.report-title{font-size:14px;font-weight:600}
+.badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;background:#EAF3DE;color:#3B6D11}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 16px 0}
+.stat-card{background:#f5f5f3;border-radius:8px;padding:10px;text-align:center}
+.stat-val{font-size:20px;font-weight:700}
+.stat-lbl{font-size:11px;color:#5F5E5A;margin-top:2px}
+.report-list{padding:6px 0;margin-top:10px}
+.report-row{display:flex;align-items:center;gap:10px;padding:8px 16px;font-size:13px;border-bottom:.5px solid rgba(0,0,0,.07)}
+.report-row:last-child{border-bottom:none}
+.dot{width:7px;height:7px;border-radius:50%;min-width:7px}
+.count-badge{margin-right:auto;background:#f5f5f3;border-radius:20px;padding:2px 10px;font-size:11px;font-weight:600;color:#5F5E5A}
+.dl-section{padding:14px 16px;display:flex;gap:8px;flex-wrap:wrap}
+.dl-btn{flex:1;padding:10px 16px;background:#3B6D11;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .2s}
+.dl-btn:hover{opacity:.85}
+.dl-btn-csv{padding:10px 16px;background:none;border:.5px solid rgba(0,0,0,.2);color:#1a1a18;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s}
+.dl-btn-csv:hover{background:#f5f5f3}
+@media(max-width:500px){.ops-grid{grid-template-columns:1fr}.stats-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="app-header">
+    <div class="app-icon">📊</div>
+    <div>
+      <div class="app-title">Excel Data Cleaner</div>
+      <div class="app-sub">يشتغل بدون إنترنت · بدون أي تثبيت</div>
+    </div>
+  </div>
+  <div class="upload-zone" id="drop-zone">
+    <div class="upload-icon">☁️</div>
+    <div class="upload-title">ارفع ملف الـ Excel هنا</div>
+    <div class="upload-sub">اسحب وأفلت أو اضغط للاختيار · xlsx / xls / csv</div>
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv">
+  </div>
+  <div id="meta-info" class="meta" style="display:none"></div>
+  <div class="section" id="ops-section" style="display:none">
+    <div class="section-header">
+      <div class="section-title">عمليات التنظيف</div>
+      <div style="display:flex;gap:8px">
+        <button class="text-btn" id="sel-all">تحديد الكل</button>
+        <button class="text-btn" id="desel-all">إلغاء الكل</button>
+      </div>
+    </div>
+    <div class="ops-grid" id="ops-grid"></div>
+    <button class="run-btn" id="run-btn">✨ تنظيف الملف</button>
+  </div>
+  <div class="status-bar" id="status-bar"></div>
+  <div class="report" id="report"></div>
+</div>
+
+<script>
+/* =========================================================
+   SECTION 1 — Tiny INFLATE (DEFLATE decompressor, MIT)
+   Needed to unzip .xlsx files without any external library
+   ========================================================= */
+function buildTree(lengths,n){
+  var i,max=0,bl=[],nc=[],codes=new Uint16Array(n),code=0;
+  for(i=0;i<n;i++) if(lengths[i]>max) max=lengths[i];
+  bl=new Array(max+1).fill(0);
+  for(i=0;i<n;i++) if(lengths[i]) bl[lengths[i]]++;
+  bl[0]=0; nc=new Array(max+1).fill(0);
+  for(i=1;i<=max;i++) nc[i]=((nc[i-1]+bl[i-1])<<1);
+  for(i=0;i<n;i++) if(lengths[i]) codes[i]=nc[lengths[i]]++;
+  return{codes,lengths:Array.from(lengths),max};
+}
+function revBits(v,n){var r=0;while(n--){r=(r<<1)|(v&1);v>>=1;}return r;}
+function mkTbl(tree){
+  var sz=1<<tree.max,t=new Int32Array(sz).fill(-1),i,len,rev;
+  for(i=0;i<tree.lengths.length;i++){
+    len=tree.lengths[i];if(!len)continue;
+    rev=revBits(tree.codes[i],len);
+    for(var s=1<<len;rev<sz;rev+=s) t[rev]=(len|(i<<5));
+  }
+  return{t,max:tree.max};
+}
+var FL8=new Uint8Array(288),i;
+for(i=0;i<=143;i++)FL8[i]=8;for(i=144;i<=255;i++)FL8[i]=9;
+for(i=256;i<=279;i++)FL8[i]=7;for(i=280;i<=287;i++)FL8[i]=8;
+var FLIT=mkTbl(buildTree(FL8,288));
+var FDIST=mkTbl(buildTree(new Uint8Array(32).fill(5),32));
+var LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+var LE=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+var DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+var DE=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+
+function inflate(data){
+  var pos=0,buf=new Uint8Array(data.length*6),bp=0;
+  var bb=0,bl=0;
+  function grow(n){if(bp+n>buf.length){var nb=new Uint8Array(buf.length*2+n);nb.set(buf);buf=nb;}}
+  function bits(n){while(bl<n){bb|=data[pos++]<<bl;bl+=8;}var v=bb&((1<<n)-1);bb>>>=n;bl-=n;return v;}
+  function sym(tab){var v=tab.t[bb&((1<<tab.max)-1)];var len=v&31,s=v>>5;bb>>>=len;bl-=len;return s;}
+  function dynTree(nl,nd,cl){
+    var ct=mkTbl(buildTree(cl,19)),ls=[],i=0,tot=nl+nd;
+    while(i<tot){
+      var s=sym(ct);
+      if(s<16){ls.push(s);i++;}
+      else if(s===16){var c=ls[ls.length-1],cnt=bits(2)+3;while(cnt--){ls.push(c);i++;}}
+      else if(s===17){var cnt=bits(3)+3;while(cnt--){ls.push(0);i++;}}
+      else{var cnt=bits(7)+11;while(cnt--){ls.push(0);i++;}}
+    }
+    return{lit:mkTbl(buildTree(ls.slice(0,nl),nl)),dist:mkTbl(buildTree(ls.slice(nl),nd))};
+  }
+  var fin=0;
+  while(!fin){
+    fin=bits(1);var type=bits(2);
+    if(type===0){
+      bb=0;bl=0;
+      var len=data[pos]|(data[pos+1]<<8);pos+=4;
+      grow(len);buf.set(data.subarray(pos,pos+len),bp);bp+=len;pos+=len;
+    } else {
+      var lit,dist;
+      if(type===1){lit=FLIT;dist=FDIST;}
+      else{
+        var hl=bits(5)+257,hd=bits(5)+1,hc=bits(4)+4;
+        var ord=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+        var cl=new Uint8Array(19);for(var k=0;k<hc;k++) cl[ord[k]]=bits(3);
+        var tr=dynTree(hl,hd,cl);lit=tr.lit;dist=tr.dist;
+      }
+      while(true){
+        var s=sym(lit);
+        if(s<256){grow(1);buf[bp++]=s;}
+        else if(s===256){break;}
+        else{
+          var li=s-257,len=LB[li]+bits(LE[li]);
+          var di=sym(dist),d=DB[di]+bits(DE[di]);
+          grow(len);for(var k=0;k<len;k++){buf[bp]=buf[bp-d];bp++;}
+        }
+      }
+    }
+  }
+  return buf.subarray(0,bp);
+}
+
+/* =========================================================
+   SECTION 2 — ZIP reader
+   ========================================================= */
+function readZip(ab){
+  var d=new Uint8Array(ab),files={},dec=new TextDecoder();
+  var eocd=-1;
+  for(var i=d.length-22;i>=0;i--){
+    if(d[i]===0x50&&d[i+1]===0x4b&&d[i+2]===0x05&&d[i+3]===0x06){eocd=i;break;}
+  }
+  if(eocd<0)throw new Error("Not a ZIP file");
+  var cdOff=d[eocd+16]|(d[eocd+17]<<8)|(d[eocd+18]<<16)|(d[eocd+19]<<24);
+  var cdCnt=d[eocd+8]|(d[eocd+9]<<8);
+  var pos=cdOff;
+  for(var n=0;n<cdCnt;n++){
+    if(d[pos]!==0x50||d[pos+1]!==0x4b||d[pos+2]!==0x01||d[pos+3]!==0x02)break;
+    var comp=d[pos+10]|(d[pos+11]<<8);
+    var csz=d[pos+20]|(d[pos+21]<<8)|(d[pos+22]<<16)|(d[pos+23]<<24);
+    var fnl=d[pos+28]|(d[pos+29]<<8);
+    var exl=d[pos+30]|(d[pos+31]<<8);
+    var cml=d[pos+32]|(d[pos+33]<<8);
+    var loff=d[pos+42]|(d[pos+43]<<8)|(d[pos+44]<<16)|(d[pos+45]<<24);
+    var fname=dec.decode(d.subarray(pos+46,pos+46+fnl));
+    pos+=46+fnl+exl+cml;
+    var lp=loff+26;
+    var lfl=d[lp]|(d[lp+1]<<8),lel=d[lp+2]|(d[lp+3]<<8);
+    var ds=loff+30+lfl+lel;
+    var raw;
+    if(comp===0) raw=d.subarray(ds,ds+csz);
+    else if(comp===8) raw=inflate(d.subarray(ds,ds+csz));
+    else continue;
+    files[fname]=raw;
+  }
+  return files;
+}
+
+/* =========================================================
+   SECTION 3 — XLSX parser
+   ========================================================= */
+function parseXLSX(ab){
+  var files=readZip(ab),dec=new TextDecoder(),sst=[];
+  var sstRaw=files['xl/sharedStrings.xml'];
+  if(sstRaw){
+    var sx=dec.decode(sstRaw);
+    var re=/<si>([\s\S]*?)<\/si>/g,m;
+    while((m=re.exec(sx))!==null){
+      var txt=m[1].replace(/<[^>]+>/g,'')
+        .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+        .replace(/&quot;/g,'"').replace(/&#(\d+);/g,function(_,n){return String.fromCharCode(+n);});
+      sst.push(txt);
+    }
+  }
+  var sheetKey=null;
+  for(var k in files){if(/xl\/worksheets\/sheet1/.test(k)){sheetKey=k;break;}}
+  if(!sheetKey) for(var k in files){if(/xl\/worksheets\//.test(k)){sheetKey=k;break;}}
+  if(!sheetKey) throw new Error("No worksheet found in file");
+  var ws=dec.decode(files[sheetKey]);
+  var rows=[],rowRe=/<row[^>]*>([\s\S]*?)<\/row>/g,rm;
+  while((rm=rowRe.exec(ws))!==null){
+    var cells=[],cellRe=/<c ([^>]*)>([\s\S]*?)<\/c>/g,cm;
+    while((cm=cellRe.exec(rm[1]))!==null){
+      var attrs=cm[1],inner=cm[2];
+      var t=(attrs.match(/\bt="([^"]+)"/))||null;
+      var vM=inner.match(/<v>([^<]*)<\/v>/);
+      var val='';
+      if(vM){
+        var v=vM[1];
+        if(t&&t[1]==='s') val=sst[parseInt(v)]||'';
+        else if(t&&t[1]==='b') val=v==='1'?'TRUE':'FALSE';
+        else{var n=parseFloat(v);val=isNaN(n)?v:n;}
+      }
+      var rA=attrs.match(/\br="([A-Z]+)(\d+)"/);
+      var col=0;
+      if(rA){var cs=rA[1];for(var ci=0;ci<cs.length;ci++) col=col*26+(cs.charCodeAt(ci)-64);col--;}
+      else col=cells.length;
+      cells.push({col,val});
+    }
+    if(cells.length){
+      var maxC=cells.reduce(function(m,c){return Math.max(m,c.col);},0);
+      var row=new Array(maxC+1).fill('');
+      cells.forEach(function(c){row[c.col]=c.val;});
+      rows.push(row);
+    }
+  }
+  return rows;
+}
+
+/* =========================================================
+   SECTION 4 — CSV parser
+   ========================================================= */
+function parseCSV(text){
+  var rows=[],lines=text.split(/\r?\n/);
+  lines.forEach(function(line){
+    if(!line.trim()) return;
+    var cells=[],inQ=false,cur='';
+    for(var i=0;i<line.length;i++){
+      var ch=line[i];
+      if(ch==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}
+      else if(ch===','&&!inQ){cells.push(cur);cur='';}
+      else cur+=ch;
+    }
+    cells.push(cur);rows.push(cells);
+  });
+  return rows;
+}
+
+/* =========================================================
+   SECTION 5 — File writers (no external lib needed)
+   ========================================================= */
+function escX(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* Writes SpreadsheetML .xls — Excel opens it natively */
+function toXLS(data){
+  var xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>'
+    +'<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
+    +'<Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#CFE2F3" ss:Pattern="Solid"/></Style></Styles>'
+    +'<Worksheet ss:Name="Cleaned"><Table>';
+  data.forEach(function(row,ri){
+    xml+='<Row>';
+    row.forEach(function(c){
+      var v=(c===null||c===undefined)?'':c;
+      var isN=(typeof v==='number')||(!isNaN(parseFloat(v))&&v!=='');
+      var type=isN?'Number':'String';
+      if(isN) v=parseFloat(v);
+      xml+='<Cell'+(ri===0?' ss:StyleID="h"':'')+'><Data ss:Type="'+type+'">'+escX(v)+'</Data></Cell>';
+    });
+    xml+='</Row>';
+  });
+  xml+='</Table></Worksheet></Workbook>';
+  return new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'});
+}
+
+/* CSV with UTF-8 BOM so Excel opens Arabic correctly */
+function toCSV(data){
+  var csv=data.map(function(row){
+    return row.map(function(c){
+      var s=String(c===null||c===undefined?'':c);
+      if(s.includes(',')||s.includes('"')||s.includes('\n')) s='"'+s.replace(/"/g,'""')+'"';
+      return s;
+    }).join(',');
+  }).join('\r\n');
+  return new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+}
+
+function saveBlob(blob,name){
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1500);
+}
+
+/* =========================================================
+   SECTION 6 — App Logic
+   ========================================================= */
+var OPS=[
+  {id:'duplicates',label:'حذف الصفوف المكررة',     desc:'يشيل أي صف بيتكرر بالظبط',              dot:'#378ADD'},
+  {id:'whitespace',label:'إزالة المسافات الزيادة', desc:'Trim للخلايا النصية كلها',               dot:'#378ADD'},
+  {id:'empty_rows',label:'حذف الصفوف الفاضية',     desc:'صفوف مفيهاش أي بيانات خالص',            dot:'#378ADD'},
+  {id:'empty_cols',label:'حذف الأعمدة الفاضية',    desc:'أعمدة مفيهاش أي بيانات خالص',           dot:'#378ADD'},
+  {id:'null_text', label:'توحيد القيم الفاضية',    desc:'يحول NULL, N/A, none, nil لفراغ',        dot:'#EF9F27'},
+  {id:'numbers',   label:'تصحيح الأرقام النصية',   desc:'يحول الأرقام المتخزنة كنص لـ Number',   dot:'#EF9F27'},
+  {id:'headers',   label:'تنظيف أسماء الأعمدة',    desc:'يشيل مسافات ورموز زيادة من الهيدر',     dot:'#639922'},
+  {id:'case',      label:'Proper Case للإنجليزي',  desc:'يحول الحروف لـ Proper Case',             dot:'#639922'},
+];
+var selOps=new Set(OPS.map(function(o){return o.id;}));
+var origData=[],cleanData_=[],fileName_='';
+var dz=document.getElementById('drop-zone');
+var fi=document.getElementById('file-input');
+var og=document.getElementById('ops-grid');
+var runBtn=document.getElementById('run-btn');
+var sb=document.getElementById('status-bar');
+var rep=document.getElementById('report');
+var mi=document.getElementById('meta-info');
+
+OPS.forEach(function(op){
+  var card=document.createElement('div');
+  card.className='op-card selected';card.dataset.id=op.id;
+  card.innerHTML='<div class="op-check">✓</div><div><div class="op-label">'+op.label+'</div><div class="op-desc">'+op.desc+'</div></div>';
+  card.onclick=function(){
+    if(selOps.has(op.id)){selOps.delete(op.id);card.classList.remove('selected');card.querySelector('.op-check').textContent='';}
+    else{selOps.add(op.id);card.classList.add('selected');card.querySelector('.op-check').textContent='✓';}
+  };
+  og.appendChild(card);
+});
+document.getElementById('sel-all').onclick=function(){
+  document.querySelectorAll('.op-card').forEach(function(c){selOps.add(c.dataset.id);c.classList.add('selected');c.querySelector('.op-check').textContent='✓';});
+};
+document.getElementById('desel-all').onclick=function(){
+  document.querySelectorAll('.op-card').forEach(function(c){selOps.delete(c.dataset.id);c.classList.remove('selected');c.querySelector('.op-check').textContent='';});
+};
+
+dz.onclick=function(){fi.click();};
+dz.ondragover=function(e){e.preventDefault();dz.classList.add('drag');};
+dz.ondragleave=function(){dz.classList.remove('drag');};
+dz.ondrop=function(e){e.preventDefault();dz.classList.remove('drag');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);};
+fi.onchange=function(e){if(e.target.files[0])loadFile(e.target.files[0]);};
+
+function loadFile(f){
+  fileName_=f.name;
+  status_('info','⏳ جاري قراءة الملف...');
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var ext=f.name.split('.').pop().toLowerCase();
+      if(ext==='csv'){
+        var bytes=new Uint8Array(e.target.result);
+        var text=new TextDecoder('utf-8').decode(bytes);
+        origData=parseCSV(text);
+      } else {
+        origData=parseXLSX(e.target.result);
+      }
+      var rows=origData.length,cols=origData[0]?origData[0].length:0;
+      dz.querySelector('.upload-icon').textContent='✅';
+      dz.querySelector('.upload-title').textContent=f.name;
+      dz.querySelector('.upload-sub').textContent=rows.toLocaleString()+' صف × '+cols+' عمود';
+      mi.style.display='flex';
+      mi.innerHTML='<span class="meta-chip">📝 '+rows.toLocaleString()+' صف</span><span class="meta-chip">📊 '+cols+' عمود</span><span class="meta-chip">💾 '+(f.size/1024).toFixed(1)+' KB</span>';
+      document.getElementById('ops-section').style.display='block';
+      rep.style.display='none';
+      status_('','');
+    } catch(err){status_('error','❌ تعذّر قراءة الملف: '+err.message);}
+  };
+  reader.readAsArrayBuffer(f);
+}
+
+function status_(type,msg){sb.className='status-bar '+(type||'');sb.textContent=msg;sb.style.display=msg?'block':'none';}
+
+runBtn.onclick=function(){
+  if(!origData.length) return;
+  if(!selOps.size){status_('error','⚠️ اختار عملية واحدة على الأقل');return;}
+  runBtn.disabled=true;runBtn.textContent='⏳ جاري التنظيف...';
+  status_('info','يتم الآن تنظيف البيانات...');
+  setTimeout(function(){
+    try{
+      var res=doClean(origData.map(function(r){return r.slice();}));
+      cleanData_=res.data;
+      renderReport(res.log,origData.length,cleanData_.length);
+      var saved=origData.length-cleanData_.length;
+      status_('success','✅ تم! الملف جاهز للتحميل.'+(saved>0?' حُذف '+saved.toLocaleString()+' صف.':''));
+    } catch(err){status_('error','❌ خطأ: '+err.message);}
+    runBtn.disabled=false;runBtn.textContent='✨ تنظيف الملف';
+  },60);
+};
+
+var NV=new Set(['null','n/a','na','none','#n/a','nil','undefined','-','--','---','missing','nan','#value!']);
+
+function doClean(d){
+  var log=[];if(!d.length) return{data:d,log};
+
+  if(selOps.has('null_text')){
+    var cnt=0;
+    d=d.map(function(r){return r.map(function(c){
+      if(typeof c==='string'&&NV.has(c.trim().toLowerCase())){cnt++;return'';}return c;
+    });});
+    if(cnt) log.push({label:'قيم NULL / N/A / none → فراغ',cnt,dot:'#EF9F27'});
+  }
+  if(selOps.has('whitespace')){
+    var cnt=0;
+    d=d.map(function(r){return r.map(function(c){
+      if(typeof c==='string'){var t=c.replace(/\s+/g,' ').trim();if(t!==c)cnt++;return t;}return c;
+    });});
+    if(cnt) log.push({label:'خلايا اتعمل لها Trim',cnt,dot:'#378ADD'});
+  }
+  if(selOps.has('headers')&&d.length){
+    var cnt=0;
+    d[0]=d[0].map(function(h){var cl=String(h).trim().replace(/\s+/g,' ').replace(/[^\w\s\u0600-\u06FF]/g,'');if(cl!==String(h))cnt++;return cl;});
+    if(cnt) log.push({label:'أسماء أعمدة اتنظفت',cnt,dot:'#639922'});
+  }
+  if(selOps.has('numbers')){
+    var cnt=0;
+    d=d.map(function(r,ri){return r.map(function(c){
+      if(ri===0) return c;
+      if(typeof c==='string'&&c.trim()){var cl=c.replace(/,/g,'').trim();var n=Number(cl);if(!isNaN(n)&&isFinite(n)){cnt++;return n;}}return c;
+    });});
+    if(cnt) log.push({label:'أرقام نصية → Number',cnt,dot:'#EF9F27'});
+  }
+  if(selOps.has('case')){
+    var cnt=0;
+    d=d.map(function(r,ri){return r.map(function(c){
+      if(ri===0) return c;
+      if(typeof c==='string'&&/[a-zA-Z]/.test(c)){var p=c.replace(/\b[a-z]/g,function(ch){return ch.toUpperCase();});if(p!==c)cnt++;return p;}return c;
+    });});
+    if(cnt) log.push({label:'خلايا → Proper Case',cnt,dot:'#639922'});
+  }
+  if(selOps.has('empty_rows')){
+    var bef=d.length;
+    d=d.filter(function(r,i){return i===0||r.some(function(c){return c!==''&&c!==null&&c!==undefined;});});
+    var rem=bef-d.length;if(rem) log.push({label:'صفوف فاضية اتحذفت',cnt:rem,dot:'#378ADD'});
+  }
+  if(selOps.has('empty_cols')&&d.length>1){
+    var cols=d[0]?d[0].length:0,keep=[];
+    for(var c=0;c<cols;c++){var hd=d.slice(1).some(function(r){return r[c]!==''&&r[c]!==null&&r[c]!==undefined;});if(hd||(d[0][c]!==''&&d[0][c]!==null&&d[0][c]!==undefined))keep.push(c);}
+    var rem=cols-keep.length;
+    if(rem){d=d.map(function(r){return keep.map(function(c){return r[c]!==undefined?r[c]:'';});});log.push({label:'أعمدة فاضية اتحذفت',cnt:rem,dot:'#378ADD'});}
+  }
+  if(selOps.has('duplicates')){
+    var seen=new Set(),bef=d.length;
+    d=d.filter(function(r,i){if(i===0)return true;var k=JSON.stringify(r);if(seen.has(k))return false;seen.add(k);return true;});
+    var rem=bef-d.length;if(rem) log.push({label:'صفوف مكررة اتحذفت',cnt:rem,dot:'#378ADD'});
+  }
+  return{data:d,log};
+}
+
+function renderReport(log,origRows,newRows){
+  var total=log.reduce(function(s,l){return s+l.cnt;},0);
+  var stats='<div class="stats-grid">'
+    +'<div class="stat-card"><div class="stat-val">'+newRows.toLocaleString()+'</div><div class="stat-lbl">صف بعد التنظيف</div></div>'
+    +'<div class="stat-card"><div class="stat-val" style="color:#A32D2D">'+(origRows-newRows).toLocaleString()+'</div><div class="stat-lbl">صف اتحذف</div></div>'
+    +'<div class="stat-card"><div class="stat-val" style="color:#3B6D11">'+total.toLocaleString()+'</div><div class="stat-lbl">خلية اتنظّفت</div></div>'
+    +'</div>';
+  var rows=log.map(function(l){
+    return '<div class="report-row"><div class="dot" style="background:'+l.dot+'"></div><span>'+l.label+'</span><span class="count-badge">'+l.cnt.toLocaleString()+'</span></div>';
+  }).join('')||(log.length===0?'<div class="report-row" style="color:#5F5E5A;font-style:italic;">البيانات نظيفة بالفعل ✨</div>':'');
+
+  rep.innerHTML='<div class="report-header"><span class="report-title">تقرير التنظيف</span><span class="badge">'+log.length+' عملية</span></div>'
+    +stats+'<div class="report-list">'+rows+'</div>'
+    +'<div class="dl-section">'
+    +'<button class="dl-btn" id="dl-xls">⬇ تحميل Excel (.xls)</button>'
+    +'<button class="dl-btn-csv" id="dl-csv">⬇ تحميل CSV</button>'
+    +'</div>';
+  rep.style.display='block';
+  document.getElementById('dl-xls').onclick=function(){saveBlob(toXLS(cleanData_),fileName_.replace(/\.[^.]+$/,'')+'_cleaned.xls');};
+  document.getElementById('dl-csv').onclick=function(){saveBlob(toCSV(cleanData_),fileName_.replace(/\.[^.]+$/,'')+'_cleaned.csv');};
+}
+</script>
+</body>
+</html>
